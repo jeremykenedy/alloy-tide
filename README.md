@@ -5,6 +5,8 @@
 
 <p align="center">Animated beveled metal and neon tile fields for TV.</p>
 
+<p align="center"><strong><a href="https://github.com/jeremykenedy/fire-tv-toolkit#desktop-app">Install with Fire TV Toolkit</a></strong><br>Download Toolkit for macOS, Windows or Linux, connect your TV and open <a href="https://github.com/jeremykenedy/fire-tv-toolkit/blob/main/docs/DESKTOP.md#install-all-screensavers">Screensavers</a>.</p>
+
 <p align="center">
   <a href="https://github.com/jeremykenedy/alloy-tide/actions/workflows/ci.yml"><img src="https://github.com/jeremykenedy/alloy-tide/actions/workflows/ci.yml/badge.svg" alt="Build and coverage"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="Apache 2.0"></a>
