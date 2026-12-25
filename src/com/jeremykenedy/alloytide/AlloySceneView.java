@@ -43,6 +43,15 @@ public final class AlloySceneView extends GLSurfaceView {
     setRenderMode(RENDERMODE_WHEN_DIRTY);
   }
 
+  @Override
+  protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+    super.onSizeChanged(width, height, oldWidth, oldHeight);
+    if (width <= 0 || height <= 0) return;
+    // Limit multisampled fill on TV GPUs while preserving the display aspect.
+    float scale = Math.min(1f, 1600f / Math.max(width, height));
+    getHolder().setFixedSize(Math.round(width * scale), Math.round(height * scale));
+  }
+
   public void start() {
     if (running) return;
     running = true;

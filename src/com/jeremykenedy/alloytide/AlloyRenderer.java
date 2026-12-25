@@ -26,16 +26,7 @@ final class AlloyRenderer implements GLSurfaceView.Renderer {
   private final Context context;
   private final AlloyOptions options;
   private final float[] projection = new float[16], view = new float[16], vp = new float[16];
-  private int program,
-      shadowProgram,
-      shadowBuffer,
-      shadowTexture,
-      shadowDepth,
-      environmentTexture,
-      buffer,
-      count;
-  private int width, height;
-  private final float[] lightVP = new float[16];
+  private int program, environmentTexture, buffer, elements, count;
   volatile float seconds;
 
   AlloyRenderer(Context context, AlloyOptions options) {
@@ -52,87 +43,63 @@ final class AlloyRenderer implements GLSurfaceView.Renderer {
     int[] status = new int[1];
     GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, status, 0);
     if (status[0] == 0) throw new IllegalStateException(GLES20.glGetProgramInfoLog(program));
-    shadowProgram = GLES20.glCreateProgram();
-    GLES20.glAttachShader(shadowProgram, shader(GLES20.GL_VERTEX_SHADER, read("shadow.vert")));
-    GLES20.glAttachShader(shadowProgram, shader(GLES20.GL_FRAGMENT_SHADER, read("shadow.frag")));
-    GLES20.glLinkProgram(shadowProgram);
-    GLES20.glGetProgramiv(shadowProgram, GLES20.GL_LINK_STATUS, status, 0);
-    if (status[0] == 0) throw new IllegalStateException(GLES20.glGetProgramInfoLog(shadowProgram));
-    setupShadows();
     loadEnvironment();
     TileMesh mesh = new TileMesh((int) Math.ceil(18 / options.scale));
-    count = mesh.vertices.length / 8;
+    count = mesh.indices.length;
     FloatBuffer data =
         ByteBuffer.allocateDirect(mesh.vertices.length * 4)
             .order(ByteOrder.nativeOrder())
             .asFloatBuffer();
     data.put(mesh.vertices).position(0);
-    int[] names = new int[1];
-    GLES20.glGenBuffers(1, names, 0);
+    int[] names = new int[2];
+    GLES20.glGenBuffers(2, names, 0);
     buffer = names[0];
     GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, buffer);
     GLES20.glBufferData(
         GLES20.GL_ARRAY_BUFFER, mesh.vertices.length * 4, data, GLES20.GL_STATIC_DRAW);
+    elements = names[1];
+    java.nio.ShortBuffer indices =
+        ByteBuffer.allocateDirect(count * 2).order(ByteOrder.nativeOrder()).asShortBuffer();
+    indices.put(mesh.indices).position(0);
+    GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, elements);
+    GLES20.glBufferData(GLES20.GL_ELEMENT_ARRAY_BUFFER, count * 2, indices, GLES20.GL_STATIC_DRAW);
     GLES20.glEnable(GLES20.GL_DEPTH_TEST);
     GLES20.glEnable(GLES20.GL_CULL_FACE);
   }
 
   @Override
   public void onSurfaceChanged(GL10 gl, int width, int height) {
-    this.width = width;
-    this.height = height;
     GLES20.glViewport(0, 0, width, height);
-    Matrix.perspectiveM(projection, 0, 43, width / (float) Math.max(1, height), .1f, 100);
+    float aspect = width / (float) Math.max(1, height);
+    // Limit horizontal travel on ultrawide displays so the far corners stay on the field.
+    double halfAngle = Math.tan(Math.toRadians(16)) * Math.min(1, (16.0 / 9) / aspect);
+    Matrix.perspectiveM(
+        projection, 0, (float) Math.toDegrees(2 * Math.atan(halfAngle)), aspect, .1f, 100);
   }
 
   @Override
   public void onDrawFrame(GL10 gl) {
     float t = seconds * options.speed;
-    GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, shadowBuffer);
-    GLES20.glViewport(0, 0, 2048, 2048);
-    GLES20.glClearColor(1, 1, 1, 1);
-    GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
-    GLES20.glUseProgram(shadowProgram);
-    GLES20.glUniformMatrix4fv(
-        GLES20.glGetUniformLocation(shadowProgram, "uVP"), 1, false, lightVP, 0);
-    GLES20.glUniform1f(GLES20.glGetUniformLocation(shadowProgram, "uTime"), t);
-    GLES20.glUniform1f(GLES20.glGetUniformLocation(shadowProgram, "uScale"), options.scale);
-    GLES20.glUniform1f(GLES20.glGetUniformLocation(shadowProgram, "uDepth"), options.depth);
     GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, buffer);
-    int position = GLES20.glGetAttribLocation(shadowProgram, "aPosition");
-    int cell = GLES20.glGetAttribLocation(shadowProgram, "aCell");
-    GLES20.glEnableVertexAttribArray(position);
-    GLES20.glVertexAttribPointer(position, 3, GLES20.GL_FLOAT, false, 32, 0);
-    GLES20.glEnableVertexAttribArray(cell);
-    GLES20.glVertexAttribPointer(cell, 2, GLES20.GL_FLOAT, false, 32, 24);
-    GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, count);
-    GLES20.glDisableVertexAttribArray(position);
-    GLES20.glDisableVertexAttribArray(cell);
-    GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
-    GLES20.glViewport(0, 0, width, height);
+    GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, elements);
     float[] accent = ACCENTS[options.accent];
-    float glow = options.neon ? .12f : .008f;
+    float glow = options.neon ? .027f : .0015f;
     GLES20.glClearColor(accent[0] * glow, accent[1] * glow, accent[2] * glow, 1);
     GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
     GLES20.glUseProgram(program);
     float eyeX =
-        (options.neon ? 1.2f : 3.5f) + (float) Math.sin(seconds * .025) * options.travel * 4;
+        (options.neon ? 2.6f : 3.8f) + (float) Math.sin(seconds * .025) * options.travel * 2;
     float eyeY =
-        (options.neon ? -.8f : -7.0f) + (float) Math.cos(seconds * .021) * options.travel * 2;
-    Matrix.setLookAtM(view, 0, eyeX, eyeY, 11.5f, 0, 0, 0, 0, 1, 0);
+        (options.neon ? -2.3f : -6f) + (float) Math.cos(seconds * .021) * options.travel * 1.2f;
+    Matrix.setLookAtM(view, 0, eyeX, eyeY, 11.5f, 0, 0, options.depth * .5f, 0, 1, 0);
     Matrix.multiplyMM(vp, 0, projection, 0, view, 0);
     GLES20.glUniformMatrix4fv(location("uVP"), 1, false, vp, 0);
-    GLES20.glUniformMatrix4fv(location("uLightVP"), 1, false, lightVP, 0);
-    GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shadowTexture);
-    GLES20.glUniform1i(location("uShadow"), 0);
     GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
     GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, environmentTexture);
     GLES20.glUniform1i(location("uEnvironment"), 1);
     GLES20.glUniform3f(location("uEye"), eyeX, eyeY, 11.5f);
     GLES20.glUniform1f(location("uTime"), t);
     GLES20.glUniform1f(location("uGlowPhase"), (float) ((t * .42) % (Math.PI * 2)));
-    GLES20.glUniform1f(location("uTileScale"), options.scale);
     GLES20.glUniform1f(location("uScale"), options.scale);
     GLES20.glUniform1f(location("uDepth"), options.depth);
     GLES20.glUniform1f(location("uRoughness"), options.roughness);
@@ -140,11 +107,10 @@ final class AlloyRenderer implements GLSurfaceView.Renderer {
     GLES20.glUniform1f(location("uNeon"), options.neon ? 1 : 0);
     GLES20.glUniform3fv(location("uMetal"), 1, METALS[options.finish], 0);
     GLES20.glUniform3fv(location("uAccent"), 1, ACCENTS[options.accent], 0);
-    GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, buffer);
     attribute("aPosition", 3, 0);
     attribute("aNormal", 3, 12);
     attribute("aCell", 2, 24);
-    GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, count);
+    GLES20.glDrawElements(GLES20.GL_TRIANGLES, count, GLES20.GL_UNSIGNED_SHORT, 0);
   }
 
   private void loadEnvironment() {
@@ -170,45 +136,6 @@ final class AlloyRenderer implements GLSurfaceView.Renderer {
     } catch (java.io.IOException error) {
       throw new IllegalStateException(error);
     }
-  }
-
-  private void setupShadows() {
-    int[] ids = new int[1];
-    GLES20.glGenTextures(1, ids, 0);
-    shadowTexture = ids[0];
-    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shadowTexture);
-    GLES20.glTexImage2D(
-        GLES20.GL_TEXTURE_2D,
-        0,
-        GLES20.GL_RGBA,
-        2048,
-        2048,
-        0,
-        GLES20.GL_RGBA,
-        GLES20.GL_UNSIGNED_BYTE,
-        null);
-    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST);
-    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST);
-    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
-    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
-    GLES20.glGenRenderbuffers(1, ids, 0);
-    shadowDepth = ids[0];
-    GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, shadowDepth);
-    GLES20.glRenderbufferStorage(GLES20.GL_RENDERBUFFER, GLES20.GL_DEPTH_COMPONENT16, 2048, 2048);
-    GLES20.glGenFramebuffers(1, ids, 0);
-    shadowBuffer = ids[0];
-    GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, shadowBuffer);
-    GLES20.glFramebufferTexture2D(
-        GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, shadowTexture, 0);
-    GLES20.glFramebufferRenderbuffer(
-        GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_RENDERBUFFER, shadowDepth);
-    if (GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) != GLES20.GL_FRAMEBUFFER_COMPLETE)
-      throw new IllegalStateException("Shadow framebuffer unavailable");
-    GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
-    float[] lightProjection = new float[16], lightView = new float[16];
-    Matrix.orthoM(lightProjection, 0, -23, 23, -23, 23, 1, 70);
-    Matrix.setLookAtM(lightView, 0, -12, -8, 24, 0, 0, 0, 0, 1, 0);
-    Matrix.multiplyMM(lightVP, 0, lightProjection, 0, lightView, 0);
   }
 
   private int location(String name) {

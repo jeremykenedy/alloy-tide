@@ -13,4 +13,13 @@
 | Schema | `content://com.jeremykenedy.alloytide.settings/schema` |
 | Values | `content://com.jeremykenedy.alloytide.settings/settings` |
 
-The first public release and both host integrations are pending. Do not register an unpublished candidate in a release-backed installer. After publication, independently download and verify the signed APK, checksum, exact bytes and signer, then update the existing Toolkit registry and Fire TV UI catalog using their current add-fire-tv-screensaver workflow. Preserve the package and unique signing key across updates.
+Use [the 1.0.0 release](https://github.com/jeremykenedy/alloy-tide/releases/tag/v1.0.0) and verify the APK against its checksum. The signing certificate SHA256 is `3e5d94159d9a148e0266eb55ccff898b3f37e56e710ef50423283934e0c1ac4a`.
+
+Query the provider for accepted values, then write one key at a time. Settings apply when the next preview or dream begins.
+
+```sh
+adb -s YOUR_TV_IP:5555 shell content query --uri content://com.jeremykenedy.alloytide.settings/schema
+adb -s YOUR_TV_IP:5555 shell content update --uri content://com.jeremykenedy.alloytide.settings/settings --bind key:s:mode --bind value:s:neon
+```
+
+The provider exposes only visual preferences. Fire TV UI discovers the installed DreamService independently of its download catalog. For a new catalog pin, check the exact release size and digest, regenerate the preview from the reviewed scene, and verify selection, preview and Back on TV. The Toolkit registry uses the same ID, component and APK name.

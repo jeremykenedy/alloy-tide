@@ -17,34 +17,45 @@
 
 Show your support by starring this repository on GitHub.
 
-This source candidate has native Google TV emulator evidence. Its visual quality, physical Fire TV performance and first signed public release are still being evaluated.
+[Download Alloy Tide 1.0.0](https://github.com/jeremykenedy/alloy-tide/releases/tag/v1.0.0) and open **Preview animation** on your TV. For a green luminous wall, choose **Scene > Neon** and **Light color > Green**.
+
+<table><tr>
+<td><img src="art/screenshots/metal-firetv.png" alt="Blue light reflected across raised silver tiles on Fire TV"></td>
+<td><img src="art/screenshots/neon-firetv.png" alt="Green light moving between the dark metal tiles on Fire TV"></td>
+</tr></table>
 
 ## Table of contents
 
+- [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Fire TV Toolkit](#fire-tv-toolkit)
-- [Quick start](#quick-start)
-- [Features](#features)
-- [Configuration](#configuration)
-- [Privacy](#privacy)
-- [Testing](#testing)
 - [Documentation](#documentation)
-- [Screenshots](#screenshots)
 - [License](#license)
+
+## Features
+
+| Feature | What it does | Guide |
+| --- | --- | --- |
+| Metal | Silver, copper, graphite or champagne tiles tilt as waves pass. | [Finishes](docs/CONFIGURATION.md) |
+| Neon | Recessed bands cast colored light along the moving edges. | [Lighting](docs/CONFIGURATION.md) |
+| Motion | Change wave speed, tile size, travel and depth or randomize individual choices. | [Controls](docs/CONFIGURATION.md) |
+
+Alloy Tide works offline. The app requests no Android permissions and has no tracking or analytics.
 
 ## Requirements
 
-Android API 23 or later and OpenGL ES 2.0. Google TV API 34 host-GPU emulator playback has been checked at 1920x1080. Physical Fire TV, other TV models and 4K remain untested; a volunteer with each device is needed to report startup, output resolution, remote behavior and sustained performance. Building uses JDK 21, Android SDK 36 and build-tools 36.0.0. The computer installer uses Python 3 and ADB.
+Android 6.0 (API 23) or newer with OpenGL ES 2.0. The installer needs Python 3 and ADB with an authorized TV connection. See the [device checks](docs/VERIFICATION.md) for measured results.
 
 ## Installation
 
-A public signed release is pending. To build and install the source candidate:
+Download [the APK and checksum](https://github.com/jeremykenedy/alloy-tide/releases/tag/v1.0.0). From a checkout of this repository, the guided installer can also download and check the latest release.
 
 ```sh
-bash build.sh
-python3 install.py --serial YOUR_TV_IP:5555 --apk build/alloy-tide.apk
+python3 install.py --serial YOUR_TV_IP:5555
 ```
+
+Open **Alloy Tide** and choose **Preview animation**. Press Back to return. Use your TV's screensaver picker to make Alloy Tide active. Installing it leaves the current screensaver and sleep timer in place.
 
 Repeat the installer command to update without deleting preferences. Select another screensaver before uninstalling with `python3 install.py --serial YOUR_TV_IP:5555 --uninstall`. The installer does not change screensaver selection or TV timers. Uninstalling removes this app's preferences.
 
@@ -58,79 +69,24 @@ cd fire-tv-toolkit
 node setup.js
 ```
 
-The `alloy-tide` registry entry is pending its verified signed release and host integration. Once those are published, the exact commands will be:
+Use a Toolkit version that lists `alloy-tide`. The install command also updates an existing copy. Select a different screensaver before removal.
 
 ```sh
 firetv-screensavers --install=alloy-tide --yes
 firetv-set-screensaver --set=alloy-tide --yes
-firetv-screensavers --install=alloy-tide --yes
 firetv-screensavers --uninstall=alloy-tide --yes --force
 ```
 
-Fire TV UI discovers an installed protected DreamService and opens its app-owned settings. Its download catalog needs the verified release pin and preview before it can install this app. Neither host integration is claimed complete here.
-
-## Quick start
-
-Open Alloy Tide on the TV, choose **Preview animation**, and press Back to return. Choose the scene, metal, light and wave controls with the D-pad. Select Alloy Tide in the TV screensaver settings after installation.
-
-## Features
-
-- Continuous waves of real beveled geometry, with changing depth and camera movement.
-- Silver, graphite, champagne and copper surfaces with a bundled studio lighting map.
-- Metal and neon scenes with configurable colored edge lighting.
-- Nine validated choices with per-setting Random and a randomize-all switch.
-- Offline settings, credits and full licenses; no words or watermarks in the animated scene.
-
-## Configuration
-
-| Setting | Choices | Default |
-| --- | --- | --- |
-| Metal finish | Silver, graphite, champagne, copper | Silver |
-| Scene | Metal, neon | Metal |
-| Light color | Blue, green, violet, amber | Blue |
-| Wave speed | Slow, gentle, flowing | Gentle |
-| Tile size | Large, medium, small | Medium |
-| Extrusion | Subtle, sculpted, dramatic | Sculpted |
-| Surface | Polished, satin, brushed | Satin |
-| Lighting | Dim, balanced, bright | Balanced |
-| Camera travel | Gentle, wide | Gentle |
-
-Each choice also accepts Random. Randomize all selects independent values when a scene starts. Choices persist locally and apply at the next scene start. The stable provider publishes its schema at `content://com.jeremykenedy.alloytide.settings/schema` and stored values at `content://com.jeremykenedy.alloytide.settings/settings`.
-
-## Privacy
-
-The app requests no Android permissions. Its meshes, shaders and licensed lighting texture are bundled. It contains no accounts, ads, analytics, reporting client or runtime content downloads. The separate computer installer contacts GitHub only when invoked to download a release.
-
-## Testing
-
-```sh
-bash test.sh
-bash build.sh --unsigned
-python3 scripts/check-artifact.py build/alloy-tide-unsigned.apk
-python3 scripts/check-docs.py
-```
-
-Host tests enforce 100% line and branch coverage for scoped mesh/options logic and the standalone installer. Android framework, lifecycle, EGL and GPU behavior require native validation and are outside that host coverage boundary. See the [verification record](docs/VERIFICATION.md).
+Fire TV UI discovers an installed protected DreamService and opens its app-owned settings. If your download catalog omits Alloy Tide, use the standalone installer above.
 
 ## Documentation
 
-- [Building and assets](docs/BUILDING.md)
-- [Device and visual verification](docs/VERIFICATION.md)
-- [Host integration contract](docs/INTEGRATION.md)
-- [Implementation checkpoint](docs/checkpoint.md)
-
-## Screenshots
-
-Actual API 34 native output at 1920x1080, without retouching. These show the current candidate; final visual acceptance and physical pacing remain open.
-
-<table>
-  <tr>
-    <td><img src="art/screenshots/metal-androidtv.png" alt="Moving beveled silver tiles in the native TV preview"></td>
-    <td><img src="art/screenshots/neon-androidtv.png" alt="Green neon lighting along the moving tile field"></td>
-    <td><img src="art/screenshots/credits-androidtv.png" alt="Native full licensing and studio lighting credits"></td>
-  </tr>
-</table>
+- [Settings and screenshots](docs/CONFIGURATION.md)
+- [Build instructions](docs/BUILDING.md)
+- [Device checks and limitations](docs/VERIFICATION.md)
+- [Settings provider and integration](docs/INTEGRATION.md)
+- [Release notes](docs/v1.0.0.md)
 
 ## License
 
-This project is open-sourced software licensed under the [Apache License 2.0](LICENSE). The studio lighting map is CC0; its attribution and full license are included in [NOTICE](NOTICE) and the APK.
+Alloy Tide is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for the CC0 studio lighting source.

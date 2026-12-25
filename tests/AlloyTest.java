@@ -45,7 +45,10 @@ public final class AlloyTest {
     }
     check(neon && metal && wide);
     TileMesh single = new TileMesh(0);
-    check(single.vertices.length == 6 * 9 * 6 * 8);
+    TileMesh dense = new TileMesh(25);
+    int largest = 0;
+    for (short index : dense.indices) largest = Math.max(largest, index & 0xffff);
+    check(largest + 1 == dense.vertices.length / 8);
     for (int radius : new int[] {0, 1}) {
       TileMesh mesh = new TileMesh(radius);
       check(mesh.vertices.length == (radius * 2 + 1) * (radius * 2 + 1) * single.vertices.length);
@@ -59,10 +62,13 @@ public final class AlloyTest {
         check(Math.abs(length - 1) < .00001);
         check(Math.abs(mesh.vertices[i + 6]) <= radius && Math.abs(mesh.vertices[i + 7]) <= radius);
       }
-      for (int i = 0; i < mesh.vertices.length; i += 24) {
-        float[] a = Arrays.copyOfRange(mesh.vertices, i, i + 3);
-        float[] b = Arrays.copyOfRange(mesh.vertices, i + 8, i + 11);
-        float[] c = Arrays.copyOfRange(mesh.vertices, i + 16, i + 19);
+      for (int i = 0; i < mesh.indices.length; i += 3) {
+        int aIndex = (mesh.indices[i + 0] & 0xffff) * 8;
+        float[] a = Arrays.copyOfRange(mesh.vertices, aIndex, aIndex + 3);
+        int bIndex = (mesh.indices[i + 1] & 0xffff) * 8;
+        float[] b = Arrays.copyOfRange(mesh.vertices, bIndex, bIndex + 3);
+        int cIndex = (mesh.indices[i + 2] & 0xffff) * 8;
+        float[] c = Arrays.copyOfRange(mesh.vertices, cIndex, cIndex + 3);
         float[] ab = {b[0] - a[0], b[1] - a[1], b[2] - a[2]};
         float[] ac = {c[0] - a[0], c[1] - a[1], c[2] - a[2]};
         float[] cross = {
@@ -71,11 +77,11 @@ public final class AlloyTest {
           ab[0] * ac[1] - ab[1] * ac[0]
         };
         float dot = 0;
-        for (int n = 0; n < 3; n++) dot += cross[n] * mesh.vertices[i + 3 + n];
+        for (int n = 0; n < 3; n++) dot += cross[n] * mesh.vertices[aIndex + 3 + n];
         check(dot > .00001f);
       }
     }
-    for (int radius : new int[] {-1, 33}) {
+    for (int radius : new int[] {-1, 26}) {
       try {
         new TileMesh(radius);
         throw new AssertionError("Unsafe mesh radius accepted");

@@ -1,9 +1,14 @@
-# Verification
+# Alloy Tide 1.0.0 verification
 
-Google TV API 34 host-GPU emulator, 1920x1080: actual Preview/Back, Settings/Preview remote path, bound AlloyDreamService and Back, full credits dialog, metal/neon eight-second recordings and persistence checks passed. Ten app preferences and five screensaver/sleep values were preserved and Home restored. Final resource candidate `6e2761a1e4a71f4f21278cb4299feac856df04c5625070171903035f04508f1f` replaces temporary preview artwork with actual native capture. No physical Fire TV, 4K, reboot, idle activation or sustained thermal result is established.
+| Target | Result |
+| --- | --- |
+| Fire TV AFTDEC012E, API 30 | In place install, two previews, provider read and write, Back, and restoration of the original settings passed. |
+| Google TV API 34 emulator | The remote opened Preview, returned to Settings and opened Credits. Idle started AlloyDreamService with isPreview=false. Select dismissed the dream. |
 
-Visual acceptance remains open. The current silver scene has flat top reflections and visible edge aliasing; the native metal and neon movies still need complete moving review. Do not call this production quality from the screenshots or host tests. All other TV devices need a volunteer to report exact model/API, resolution, controls and sustained frame pacing.
+Both displays captured at 1920 by 1080. The renderer limits the long edge to 1600 pixels on these displays. Three short SurfaceFlinger presentation samples on Fire TV measured 29.88 fps for Metal and 30.12 fps for Neon. These sample rates do not establish sustained thermal performance.
 
-The mesh/options scope has 72 lines and 66 branches at 100% coverage; the installer has 229 statements and 80 branches at 100%. GPU/Android framework code is outside plain host coverage. The multisample EGL chooser prefers 4 samples, then 2, then 0 when unsupported; this is a fallback contract, not a claim that every device supplies MSAA.
+The [gallery](CONFIGURATION.md) uses unmodified captures from the signed APK. The physical TV used the defaults for Metal and green light for Neon. The Settings, Credits and idle captures came from Google TV. The two packaged thumbnails use the same renderer and default settings, resized from a physical TV preview before packaging.
 
-The APK requests no permissions and has no runtime network client. Full Apache and CC0 notices are included. Candidate captures and private native logs are in ignored build/native-final-resources and build/native-dream-credits.
+The host tests cover the settings resolver and indexed mesh at 100% line and branch coverage. The installer also passed its full line and branch checks. Native rendering, Android lifecycle and the provider are checked separately. The APK declares no permissions and includes the studio environment locally.
+
+Volunteers with other TV models are welcome to report their model, OS, resolution and results for idle activation, long sessions and sleep or reboot persistence. Native 4K rendering has not been tested.
